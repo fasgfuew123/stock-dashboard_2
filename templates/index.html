@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Dashboard - SPY & QQQ</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #888;
+            font-size: 1rem;
+        }
+        
+        .last-updated {
+            color: #666;
+            font-size: 0.85rem;
+            margin-top: 10px;
+        }
+        
+        .stocks-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .stock-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .stock-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .stock-symbol {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+        
+        .stock-name {
+            color: #888;
+            font-size: 0.9rem;
+        }
+        
+        .price-section {
+            text-align: right;
+        }
+        
+        .current-price {
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+        
+        .price-change {
+            font-size: 1.2rem;
+            margin-top: 5px;
+        }
+        
+        .positive {
+            color: #00ff88;
+        }
+        
+        .negative {
+            color: #ff4757;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+            padding: 20px 0;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-label {
+            color: #888;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+        
+        .chart-container {
+            height: 250px;
+            margin-top: 20px;
+        }
+        
+        .news-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .news-header {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #00d4ff;
+        }
+        
+        .news-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+        }
+        
+        .news-card {
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+            padding: 20px;
+            border-left: 3px solid #00d4ff;
+            transition: background 0.3s;
+        }
+        
+        .news-card:hover {
+            background: rgba(255,255,255,0.08);
+        }
+        
+        .news-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+        
+        .news-title a {
+            color: #fff;
+            text-decoration: none;
+        }
+        
+        .news-title a:hover {
+            color: #00d4ff;
+        }
+        
+        .news-meta {
+            display: flex;
+            justify-content: space-between;
+            color: #888;
+            font-size: 0.8rem;
+            margin-bottom: 10px;
+        }
+        
+        .news-summary {
+            color: #aaa;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #888;
+        }
+        
+        .refresh-btn {
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin: 20px auto;
+            display: block;
+            transition: opacity 0.3s;
+        }
+        
+        .refresh-btn:hover {
+            opacity: 0.9;
+        }
+        
+        @media (max-width: 768px) {
+            .stocks-grid {
+                grid-template-columns: 1fr;
+            }
+            .news-grid {
+                grid-template-columns: 1fr;
+            }
+            h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📈 Stock Dashboard</h1>
+            <p class="subtitle">Real-time SPY & QQQ Tracker with News</p>
+            <p class="last-updated" id="lastUpdated">Loading...</p>
+        </header>
+        
+        <button class="refresh-btn" onclick="loadData()">🔄 Refresh Data</button>
+        
+        <div class="stocks-grid" id="stocksContainer">
+            <div class="loading">Loading stock data...</div>
+        </div>
+        
+        <div class="news-section">
+            <h2 class="news-header">📰 Latest News</h2>
+            <div class="news-grid" id="newsContainer">
+                <div class="loading">Loading news...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let charts = {};
+        
+        async function loadData() {
+            try {
+                // Load stock data
+                const stocksResponse = await fetch('/api/stocks');
+                const stocksData = await stocksResponse.json();
+                
+                document.getElementById('lastUpdated').textContent = 
+                    `Last updated: ${stocksData.last_updated}`;
+                
+                renderStocks(stocksData);
+                
+                // Load news for both symbols
+                const spyNewsResponse = await fetch('/api/news/SPY');
+                const qqqNewsResponse = await fetch('/api/news/QQQ');
+                const spyNews = await spyNewsResponse.json();
+                const qqqNews = await qqqNewsResponse.json();
+                
+                renderNews([...spyNews.news, ...qqq.news]);
+                
+            } catch (error) {
+                console.error('Error loading data:', error);
+                document.getElementById('stocksContainer').innerHTML = 
+                    '<div class="loading">Error loading data. Please try again.</div>';
+            }
+        }
+        
+        function renderStocks(data) {
+            const container = document.getElementById('stocksContainer');
+            container.innerHTML = '';
+            
+            ['SPY', 'QQQ'].forEach(symbol => {
+                const stock = data[symbol];
+                if (!stock) return;
+                
+                const isPositive = stock.change >= 0;
+                const changeClass = isPositive ? 'positive' : 'negative';
+                const changeSign = isPositive ? '+' : '';
+                
+                const card = document.createElement('div');
+                card.className = 'stock-card';
+                card.innerHTML = `
+                    <div class="stock-header">
+                        <div>
+                            <div class="stock-symbol">${symbol}</div>
+                            <div class="stock-name">${symbol === 'SPY' ? 'S&P 500 ETF' : 'Nasdaq-100 ETF'}</div>
+                        </div>
+                        <div class="price-section">
+                            <div class="current-price">$${stock.price}</div>
+                            <div class="price-change ${changeClass}">
+                                ${changeSign}$${stock.change} (${changeSign}${stock.change_pct}%)
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">Prev Close</div>
+                            <div class="stat-value">$${stock.prev_close}</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Day High</div>
+                            <div class="stat-value">$${stock.day_high}</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Day Low</div>
+                            <div class="stat-value">$${stock.day_low}</div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-${symbol}"></canvas>
+                    </div>
+                `;
+                container.appendChild(card);
+                
+                // Create chart
+                createChart(symbol, stock.chart_data, isPositive);
+            });
+        }
+        
+        function createChart(symbol, data, isPositive) {
+            const ctx = document.getElementById(`chart-${symbol}`).getContext('2d');
+            
+            if (charts[symbol]) {
+                charts[symbol].destroy();
+            }
+            
+            const color = isPositive ? '#00ff88' : '#ff4757';
+            
+            charts[symbol] = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(d => d.time.split(' ')[1]),
+                    datasets: [{
+                        label: 'Price',
+                        data: data.map(d => d.price),
+                        borderColor: color,
+                        backgroundColor: color + '20',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            display: false
+                        },
+                        y: {
+                            display: true,
+                            grid: {
+                                color: 'rgba(255,255,255,0.1)'
+                            },
+                            ticks: {
+                                color: '#888',
+                                callback: function(value) {
+                                    return '$' + value.toFixed(0);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderNews(newsItems) {
+            const container = document.getElementById('newsContainer');
+            container.innerHTML = '';
+            
+            // Sort by date and take top 8
+            const sortedNews = newsItems
+                .sort((a, b) => new Date(b.published) - new Date(a.published))
+                .slice(0, 8);
+            
+            sortedNews.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'news-card';
+                card.innerHTML = `
+                    <div class="news-title">
+                        <a href="${item.link}" target="_blank">${item.title}</a>
+                    </div>
+                    <div class="news-meta">
+                        <span>${item.publisher}</span>
+                        <span>${item.published}</span>
+                    </div>
+                    <div class="news-summary">${item.summary}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+        
+        // Load data on page load
+        loadData();
+        
+        // Auto-refresh every 5 minutes
+        setInterval(loadData, 300000);
+    </script>
+</body>
+</html>
